@@ -19,7 +19,7 @@ async function getApp() {
       const provider = new AIProvider(
         providerOptionsFromEnv({
           ...process.env,
-          LLM_PROVIDER: 'ollama-cloud',
+          LLM_PROVIDER: 'ollama',
           LLM_TIMEOUT_MS: '45000',
         }),
       );
