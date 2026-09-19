@@ -12,7 +12,8 @@
   node_bundler = "esbuild"
   external_node_modules = ["pg"]
 
-# The signed APK is a release asset, not a binary committed into the source tree.
+
+# APK должен обрабатываться раньше общего /api/*
 [[redirects]]
   from = "/api/downloads/android.apk"
   to = "https://github.com/AZAMAT-svg-afk/ai-twin/releases/download/v0.1.1/ai-twin-android.apk"
@@ -25,6 +26,17 @@
   status = 302
   force = true
 
+
+# Backend API -> Netlify Function
+[[redirects]]
+  from = "/api/*"
+  to = "/.netlify/functions/api/:splat"
+  status = 200
+  force = true
+
+
+# Web-приложение / SPA
+# Этот redirect обязательно должен быть ПОСЛЕДНИМ
 [[redirects]]
   from = "/*"
   to = "/index.html"
