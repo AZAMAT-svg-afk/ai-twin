@@ -10,7 +10,7 @@
 [functions]
   directory = "netlify/functions"
   node_bundler = "esbuild"
-  external_node_modules = ["pg", "@netlify/database"]
+  external_node_modules = ["pg"]
 
 # The signed APK is a release asset, not a binary committed into the source tree.
 [[redirects]]
