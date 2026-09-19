@@ -1,6 +1,6 @@
 import { createHash, randomBytes, scrypt as scryptCallback, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
-import type { Store } from './store.js';
+import type { AsyncStore } from './async-store.js';
 import { now } from './store.js';
 
 const scrypt = promisify(scryptCallback);
@@ -17,9 +17,9 @@ export async function checkPassword(password: string, hash: string) {
   return supplied.length === expected.length && timingSafeEqual(supplied, expected);
 }
 export const tokenHash = (token: string) => createHash('sha256').update(token).digest('hex');
-export function createSession(store: Store, user: string, ttlMs: number) {
+export async function createSession(store: Pick<AsyncStore, 'run'>, user: string, ttlMs: number) {
   const token = randomBytes(32).toString('base64url');
-  store.run('DELETE FROM sessions WHERE expires_at<=?', now());
-  store.run('INSERT INTO sessions VALUES (?,?,?,?)', tokenHash(token), user, now(), new Date(Date.now() + ttlMs).toISOString());
+  await store.run('DELETE FROM sessions WHERE expires_at<=?', now());
+  await store.run('INSERT INTO sessions VALUES (?,?,?,?)', tokenHash(token), user, now(), new Date(Date.now() + ttlMs).toISOString());
   return token;
 }

@@ -4,7 +4,7 @@ module.exports = () => ({
   ...app.expo,
   android: {
     ...app.expo.android,
-    versionCode: 1,
+    versionCode: 2,
     permissions: ['INTERNET'],
   },
   plugins: [

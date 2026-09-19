@@ -218,6 +218,71 @@ test('a credential from another server cannot restore after a new build changes 
   assert.equal(await another.api.cache.read(), null);
 });
 
+test('the public Android update migrates the preview address and removes local credentials and offline data', async () => {
+  const preview = 'http://192.168.0.177:4318/api';
+  const publicServer = 'https://ai-twins.netlify.app/api';
+  for (const savedOverride of [false, true]) {
+    const old = fixture({ server: preview, platform: 'android' });
+    await old.api.setSession(A);
+    await old.api.cache.enable(true);
+    await old.api.cache.write(sample('private-preview-account'));
+    if (savedOverride) old.data.set('twin.server', preview);
+    const update = fixture({ ...old, platform: 'android', server: publicServer });
+    assert.equal(await update.api.restoreServerAddress(), publicServer);
+    assert.equal(await update.api.restoreSession(), null);
+    assert.equal(update.credentials.has('twin.session'), false);
+    assert.equal(update.data.has('twin.session.server'), false);
+    assert.equal(update.data.has('twin.snapshot'), false);
+    assert.equal(update.data.has('twin.server'), false);
+    assert.equal(await update.api.cache.enabled(), false);
+    await update.api.request('/state');
+    assert.equal(update.requests[0].url, publicServer + '/state');
+    assert.equal(update.requests[0].headers.Authorization, undefined);
+  }
+});
+
+test('the public Android update preserves custom servers and their sessions', async () => {
+  for (const custom of ['https://custom.example.com/api', 'http://192.168.0.178:4318/api']) {
+    const old = fixture({ platform: 'android' });
+    await old.api.setServerAddress(custom);
+    await old.api.setSession(A);
+    await old.api.cache.enable(true);
+    await old.api.cache.write(sample('custom-account'));
+    const update = fixture({ ...old, platform: 'android', server: 'https://ai-twins.netlify.app/api' });
+    assert.equal(await update.api.restoreServerAddress(), custom);
+    assert.equal(await update.api.restoreSession(), A);
+    assert.equal((await update.api.cache.read()).profile.id, 'custom-account');
+    await update.api.request('/state');
+    assert.equal(update.requests[0].url, custom + '/state');
+    assert.equal(update.requests[0].headers.Authorization, `Bearer ${A}`);
+  }
+});
+
+test('preview migration never redirects web clients or builds configured for another server', async () => {
+  const preview = 'http://192.168.0.177:4318/api';
+  for (const config of [{ platform: 'web', server: 'https://ai-twins.netlify.app/api' }, { platform: 'android', server: 'https://another.example.com/api' }]) {
+    const old = fixture({ ...config, server: preview });
+    await old.api.setSession(A);
+    old.data.set('twin.server', preview);
+    const update = fixture({ ...old, ...config });
+    assert.equal(await update.api.restoreServerAddress(), preview);
+    assert.equal(await update.api.restoreSession(), A);
+  }
+});
+
+test('a delayed preview restore cannot clear a newer custom-server sign-in', async () => {
+  const f = fixture({ platform: 'android', server: 'https://ai-twins.netlify.app/api', data: new Map([['twin.server', 'http://192.168.0.177:4318/api']]) });
+  const gate = f.block('get', 'twin.server');
+  const restore = f.api.restoreServerAddress();
+  await gate.started;
+  const change = f.api.setServerAddress('https://custom.example.com/api');
+  const signIn = f.api.setSession(B);
+  gate.release();
+  await Promise.all([restore, change, signIn]);
+  assert.equal(f.api.getServerAddress(), 'https://custom.example.com/api');
+  assert.equal(await f.api.restoreSession(), B);
+});
+
 test('probing a candidate server is anonymous and does not change the active connection', async () => {
   const f = await signedIn();
   const health = await f.api.testServerConnection('https://candidate.example.com');

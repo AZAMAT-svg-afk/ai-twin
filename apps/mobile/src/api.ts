@@ -50,6 +50,26 @@ export function restoreServerAddress() {
   const generation = sessionGeneration;
   return serializeStorage(async () => {
     const saved = await AsyncStorage.getItem(SERVER_KEY);
+    const preview = "http://192.168.0.177:4318/api";
+    const publicServer = "https://ai-twins.netlify.app/api";
+    // Version 0.1.0 shipped with this one LAN address. Only its native upgrade
+    // to our public default is migrated; custom servers remain a user choice.
+    const boundServer = !saved && Platform.OS !== "web" && DEFAULT_SERVER === publicServer
+      ? await AsyncStorage.getItem(SESSION_SERVER_KEY)
+      : null;
+    if (generation === sessionGeneration && Platform.OS !== "web" && DEFAULT_SERVER === publicServer &&
+        (saved === preview || (!saved && boundServer === preview))) {
+      server = DEFAULT_SERVER;
+      token = null;
+      sessionGeneration++;
+      cacheGeneration++;
+      offlinePreference = false;
+      // Already inside the storage queue: persist directly, without enqueuing
+      // setSession() behind this operation and deadlocking the upgrade.
+      await persistSession(null, server);
+      await AsyncStorage.removeItem(SERVER_KEY);
+      return server;
+    }
     if (saved && generation === sessionGeneration) {
       try { server = normalizeServerAddress(saved); } catch { /* Ignore invalid old configuration. */ }
     }
@@ -99,7 +119,9 @@ export function setSession(value: string | null) {
   sessionGeneration++;
   cacheGeneration++;
   offlinePreference = false;
-  return serializeStorage(async () => {
+  return serializeStorage(() => persistSession(value, endpoint));
+}
+async function persistSession(value: string | null, endpoint: string) {
     const saveCredential = async () => {
       if (Platform.OS === "web") {
         value
@@ -128,7 +150,6 @@ export function setSession(value: string | null) {
     ]);
     const failure = results.find((result) => result.status === "rejected");
     if (failure?.status === "rejected") throw failure.reason;
-  });
 }
 export async function request<T = Snapshot>(
   path = "/state",

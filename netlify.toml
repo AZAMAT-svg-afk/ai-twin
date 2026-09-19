@@ -1,0 +1,31 @@
+[build]
+  base = "."
+  command = "npm run build"
+  publish = "apps/mobile/dist"
+
+[build.environment]
+  NODE_VERSION = "24"
+  EXPO_PUBLIC_API_URL = "/api"
+
+[functions]
+  directory = "netlify/functions"
+  node_bundler = "esbuild"
+  external_node_modules = ["pg", "@netlify/database"]
+
+# The signed APK is a release asset, not a binary committed into the source tree.
+[[redirects]]
+  from = "/api/downloads/android.apk"
+  to = "https://github.com/AZAMAT-svg-afk/ai-twin/releases/download/v0.1.1/ai-twin-android.apk"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/downloads/android.apk"
+  to = "https://github.com/AZAMAT-svg-afk/ai-twin/releases/download/v0.1.1/ai-twin-android.apk"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200

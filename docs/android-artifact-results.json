@@ -1,29 +1,33 @@
 {
     "passed":  true,
-    "checkedAt":  "2026-09-19T14:57:15.2867349Z",
+    "checkedAt":  "2026-09-19T20:34:22.1300450Z",
     "apk":  "C:\\Users\\user\\Desktop\\BilinAi-project\\ai-twin\\releases\\ai-twin-android.apk",
-    "bytes":  41612827,
-    "sha256":  "881e4a7075db7158681e15cc3be4f6f16201696b4b91ed54bd40114f0515e9fd",
+    "bytes":  41613703,
+    "sha256":  "f838dd89810d037951d3e31e9ff26d1b66f9aaac97e018935fc690e1468d44b6",
     "metadata":  {
                      "certificateSha256":  "6ee048ee0eb676f91c2f669fa5f5419f1b912d60e2efd8a257d92aaebf91dbc8",
                      "package":  "app.aitwin.mobile",
-                     "versionCode":  "1",
-                     "versionName":  "0.1.0",
+                     "versionCode":  "2",
+                     "versionName":  "0.1.1",
                      "minSdk":  24,
                      "targetSdk":  36,
                      "debuggable":  false,
-                     "cleartextTraffic":  true,
+                     "cleartextTraffic":  false,
                      "architectures":  [
                                            "arm64-v8a",
                                            "armeabi-v7a"
                                        ],
-                     "bundleBytes":  2978896,
+                     "bundleBytes":  2979772,
                      "bundleFormat":  "Hermes bytecode",
-                     "expectedApiUrl":  "http://192.168.0.177:4318/api"
+                     "expectedApiUrl":  "https://ai-twins.netlify.app/api"
                  },
     "checks":  [
                    {
                        "name":  "APK signature verifies",
+                       "passed":  true
+                   },
+                   {
+                       "name":  "Signing certificate matches the previous release",
                        "passed":  true
                    },
                    {
@@ -32,6 +36,14 @@
                    },
                    {
                        "name":  "APK manifest can be read",
+                       "passed":  true
+                   },
+                   {
+                       "name":  "Expected Android version code is packaged",
+                       "passed":  true
+                   },
+                   {
+                       "name":  "Expected application version is packaged",
                        "passed":  true
                    },
                    {
@@ -55,7 +67,7 @@
                        "passed":  true
                    },
                    {
-                       "name":  "HTTP preview API is allowed by the manifest",
+                       "name":  "Public HTTPS build disables cleartext traffic",
                        "passed":  true
                    },
                    {

@@ -1,6 +1,9 @@
 param(
     [string]$ApkPath = '',
     [string]$ExpectedApiUrl = '',
+    [int]$ExpectedVersionCode = 0,
+    [string]$ExpectedVersionName = '',
+    [string]$ExpectedCertificateSha256 = '',
     [string]$ReportPath = ''
 )
 
@@ -50,6 +53,9 @@ try {
     Assert-ArtifactCheck 'APK signature verifies' ($LASTEXITCODE -eq 0) 'apksigner rejected the APK signature.'
     $certificateDigest = [regex]::Match($signatureOutput, 'Signer #1 certificate SHA-256 digest:\s*([0-9a-fA-F]+)')
     if ($certificateDigest.Success) { $metadata.certificateSha256 = $certificateDigest.Groups[1].Value.ToLowerInvariant() }
+    if ($ExpectedCertificateSha256) {
+        Assert-ArtifactCheck 'Signing certificate matches the previous release' ($certificateDigest.Success -and $metadata.certificateSha256 -eq $ExpectedCertificateSha256.ToLowerInvariant()) 'The signing certificate changed; this APK cannot update the previous installation.'
+    }
     Assert-ArtifactCheck 'Signing certificate is not the Android debug certificate' (-not ($signatureOutput -match 'Signer #\d+ certificate DN:.*CN=Android Debug')) 'The APK uses the standard Android debug signing certificate.'
 
     $badging = (& $aapt dump badging $ApkPath 2>&1 | Out-String)
@@ -57,6 +63,12 @@ try {
     $metadata.package = Read-BadgingValue $badging "^package: name='([^']+)'" 'package'
     $metadata.versionCode = Read-BadgingValue $badging "^package:.*versionCode='([^']+)'" 'versionCode'
     $metadata.versionName = Read-BadgingValue $badging "^package:.*versionName='([^']+)'" 'versionName'
+    if ($ExpectedVersionCode -gt 0) {
+        Assert-ArtifactCheck 'Expected Android version code is packaged' ([int]$metadata.versionCode -eq $ExpectedVersionCode) 'The APK contains an unexpected Android version code.'
+    }
+    if ($ExpectedVersionName) {
+        Assert-ArtifactCheck 'Expected application version is packaged' ($metadata.versionName -eq $ExpectedVersionName) 'The APK contains an unexpected application version.'
+    }
     $metadata.minSdk = [int](Read-BadgingValue $badging "^sdkVersion:'(\d+)'" 'minSdk')
     $metadata.targetSdk = [int](Read-BadgingValue $badging "^targetSdkVersion:'(\d+)'" 'targetSdk')
     $metadata.debuggable = [bool]($badging -match '(?m)^application-debuggable')
@@ -71,6 +83,8 @@ try {
     $metadata.cleartextTraffic = if ($cleartext.Success) { $cleartext.Groups[1].Value -ne '0x0' } else { $null }
     if ($ExpectedApiUrl -like 'http://*') {
         Assert-ArtifactCheck 'HTTP preview API is allowed by the manifest' ($metadata.cleartextTraffic -eq $true) 'The embedded HTTP API needs cleartext traffic enabled in this preview APK.'
+    } elseif ($ExpectedApiUrl -like 'https://*') {
+        Assert-ArtifactCheck 'Public HTTPS build disables cleartext traffic' ($metadata.cleartextTraffic -eq $false) 'The public HTTPS APK must explicitly disable cleartext traffic.'
     }
 
     $archive = [IO.Compression.ZipFile]::OpenRead($ApkPath)
