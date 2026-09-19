@@ -1,0 +1,36 @@
+{
+  "name": "ai-twin",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "predev": "node scripts/ensure-ollama.mjs",
+    "preapi": "node scripts/ensure-ollama.mjs",
+    "ai:check": "node scripts/ensure-ollama.mjs",
+    "ai:pull": "node scripts/pull-model.mjs",
+    "test:chat:live": "node scripts/check-chat-live.mjs",
+    "test:chat:multiuser": "node scripts/check-chat-multiuser.mjs",
+    "dev": "concurrently -k -n api,mobile \"npm run dev -w @twin/api\" \"npm run web -w @twin/mobile\"",
+    "api": "npm run dev -w @twin/api",
+    "mobile": "npm run start -w @twin/mobile",
+    "web": "npm run web -w @twin/mobile",
+    "build": "npm run build -w @twin/mobile",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm run test -w @twin/core && npm run test -w @twin/api && npm run test -w @twin/mobile",
+    "test:e2e": "playwright test"
+  },
+  "devDependencies": {
+    "typescript": "~6.0.3",
+    "tsx": "^4.20.0",
+    "@types/node": "^24.0.0",
+    "concurrently": "^9.2.0",
+    "@playwright/test": "^1.56.0"
+  },
+  "engines": {
+    "node": ">=24.0.0"
+  }
+}

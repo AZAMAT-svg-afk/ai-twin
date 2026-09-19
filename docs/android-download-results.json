@@ -1,0 +1,12 @@
+{
+  "checkedAt": "2026-09-19T14:56:16.650Z",
+  "url": "http://192.168.0.177:4318/api/downloads/android.apk",
+  "headStatus": 200,
+  "getStatus": 200,
+  "contentType": "application/vnd.android.package-archive",
+  "contentDisposition": "attachment; filename=\"ai-twin-android.apk\"",
+  "contentLength": "41612827",
+  "downloadBytes": 41612827,
+  "sha256": "881e4a7075db7158681e15cc3be4f6f16201696b4b91ed54bd40114f0515e9fd",
+  "matchesLocalFile": true
+}

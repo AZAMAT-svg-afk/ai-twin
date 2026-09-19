@@ -1,0 +1,6 @@
+android/
+ios/
+credentials.json
+*.jks
+*.keystore
+*.p12

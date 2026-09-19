@@ -1,0 +1,29 @@
+{
+  "expo": {
+    "name": "Двойник",
+    "slug": "ai-twin",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "scheme": "aitwin",
+    "backgroundColor": "#080A0A",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "app.aitwin.mobile"
+    },
+    "android": {
+      "package": "app.aitwin.mobile"
+    },
+    "web": {
+      "bundler": "metro",
+      "name": "ДВОЙНИК — Он учится быть тобой.",
+      "shortName": "Двойник",
+      "themeColor": "#080A0A",
+      "backgroundColor": "#080A0A"
+    },
+    "plugins": [
+      "expo-secure-store",
+      "expo-sharing"
+    ]
+  }
+}

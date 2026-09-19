@@ -1,0 +1,32 @@
+{$PUBLIC_DOMAIN} {
+	encode zstd gzip
+	header {
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy no-referrer
+		Strict-Transport-Security "max-age=31536000"
+	}
+
+	# Preserve /api: Fastify routes already include the prefix.
+	@api path /api /api/*
+	handle @api {
+		reverse_proxy api:4318 {
+			transport http {
+				dial_timeout 5s
+				response_header_timeout 300s
+			}
+		}
+	}
+
+	handle {
+		root * /srv
+		try_files {path} /index.html
+		header Cache-Control "no-cache"
+		file_server
+	}
+}
+
+# Container liveness only; this port is never published on the host.
+:8080 {
+	respond /healthz "ok" 200
+}

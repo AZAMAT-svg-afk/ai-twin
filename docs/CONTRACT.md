@@ -1,0 +1,22 @@
+# Shared contract (implementation agreement)
+All JSON. API base http://localhost:4318/api. Bearer token auth. Errors {error:string,code?:string}. Dates ISO. Locale ru|en. Domain package @twin/core, exports source TS via src/index.ts.
+
+Types: Category = decisions|values|tastes|communication|emotions|habits|goals|relationships. Memory {id,text,category,kind:'fact'|'inference',confidence:number (0..1),source:string,createdAt,updatedAt,active:boolean,versions:Array<{text,at}>,tags:string[]}. Message {id,role:'user'|'assistant',text,createdAt,memoryIds:string[]}. Prediction {id,situation,options:string[],choice:string|null,confidence:number,reasoning:string,memoryIds:string[],createdAt,outcome?:{choice:string,correct:boolean,feedback:string,at:string}}. Profile {id,name,locale,onboarded:boolean,demo:boolean}. Privacy {memoryEnabled:boolean,predictionsEnabled:boolean,disabledCategories:Category[],sound:boolean,haptics:boolean,reducedMotion:boolean}. Question {id,text:Record<Locale,string>,category,options:Array<{id,text:Record<Locale,string>,memory:Record<Locale,string>,tags:string[]}>,informationGain:number,sensitivity:number,followUp?:{optionId,questionId}}. Answer {questionId,optionId,at}. Insight {id,title:string,text:string,memoryIds:string[],kind:'observation'|'contradiction'|'change'}. Scores {understanding:number,categories:Record<Category,number>,accuracy:number|null,predictionCount:number,correctCount:number,brierScore:number|null}. Goal {id,text,createdAt,done:boolean}. Relationship {id,name,context,createdAt}. Snapshot {profile,memories:Memory[],messages:Message[],predictions:Prediction[],privacy,scores,question:Question|null,insights:Insight[],answers:Answer[],goals:Goal[],relationships:Relationship[],provider:'local'|'remote'}.
+
+Core exports: categories, defaultPrivacy, questions, selectQuestion(memories,answers,privacy):Question|null, calculateScores(memories,predictions,privacy):Scores, retrieveMemories(query,memories,privacy,limit=6):Memory[], createLocalPrediction(situation,options,memories,privacy,locale):{choice,confidence,reasoning,memoryIds}, createLocalReply(text,memories,privacy,locale):{text,memoryIds}, buildInsights(memories,locale):Insight[], makeMemory(input:{text,category,source,kind?,confidence?,tags?}):Memory. Core is pure apart from IDs/time helper, no node-only imports (native compatibility).
+
+Routes:
+POST /auth/register {email,password,name,locale?} → {token,snapshot}; POST /auth/login {email,password} same; POST /auth/demo {locale?} same (isolated seeded demo); POST /auth/logout → {ok:true}.
+GET /state → Snapshot. PATCH /profile {name?,locale?,onboarded?} → Snapshot.
+POST /answers {questionId,optionId} → Snapshot.
+POST /memories {text,category} → Snapshot. PATCH /memories/:id {text?,rejected?:boolean} → Snapshot. DELETE /memories/:id → Snapshot.
+POST /chat {text:string, 1..4000 characters} → Snapshot. DELETE /chat → Snapshot. Concurrent sends by the same owner return 409 CHAT_BUSY. Ollama generation may take up to the configured 180-second server deadline; the client allows 240 seconds.
+POST /predict {situation,options:string[]} → Snapshot. POST /prediction/:id/outcome {choice,feedback?} → Snapshot.
+PATCH /privacy Partial<Privacy> → Snapshot.
+POST /goals {text} → Snapshot. PATCH /goals/:id {done:boolean} → Snapshot. DELETE /goals/:id → Snapshot.
+POST /relationships {name,context} → Snapshot. DELETE /relationships/:id → Snapshot.
+GET /export → all owned data JSON. DELETE /account {confirmation:'DELETE'} → {ok:true}.
+GET /health (no auth) → {ok,provider,ai}. Snapshot optionally includes ai:{engine:'local'|'ollama'|'anthropic'|'gateway',model?:string,status:'unconfigured'|'ready'|'unavailable'}. For Ollama, `ready` means the local service reports the configured model installed; generation failures mark it unavailable. Legacy provider:'remote' also covers successful local Ollama model generation. Chat accepts only text; optional perspectives are not implemented.
+GET /downloads/android.apk and HEAD /downloads/android.apk (no auth) serve the single file configured by ANDROID_APK_PATH with an APK MIME type, attachment filename and Content-Length. If unset or missing, return 404 APK_UNAVAILABLE. Client parameters cannot choose another file.
+
+Backend must validate all input and ownership. Any additional fields should be optional. UI should show fact vs inference and sources, metric explanation, provider state. API author may extend routes/types but coordinate breaking changes first.

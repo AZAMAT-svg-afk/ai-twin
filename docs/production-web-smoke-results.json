@@ -1,0 +1,27 @@
+{
+  "passed": true,
+  "checkedAt": "2026-09-19T14:52:21.579Z",
+  "productionBuild": "C:\\Users\\user\\Desktop\\BilinAi-project\\ai-twin\\apps\\mobile\\dist",
+  "origin": "http://127.0.0.1:8082",
+  "viewport": {
+    "width": 390,
+    "height": 844
+  },
+  "checks": [
+    "demo created through same-origin /api",
+    "session restored after reload through same-origin /api/state",
+    "all browser requests use the web origin",
+    "no horizontal overflow",
+    "no uncaught page errors"
+  ],
+  "apiRequests": [
+    {
+      "url": "http://127.0.0.1:8082/api/auth/demo",
+      "method": "POST"
+    },
+    {
+      "url": "http://127.0.0.1:8082/api/state",
+      "method": "GET"
+    }
+  ]
+}

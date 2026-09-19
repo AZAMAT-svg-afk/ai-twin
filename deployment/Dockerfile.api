@@ -1,0 +1,23 @@
+# syntax=docker/dockerfile:1
+ARG NODE_IMAGE=node:24-bookworm-slim
+FROM ${NODE_IMAGE} AS dependencies
+WORKDIR /app
+COPY package.json package-lock.json ./
+COPY apps/api/package.json ./apps/api/package.json
+COPY apps/mobile/package.json ./apps/mobile/package.json
+COPY packages/core/package.json ./packages/core/package.json
+# tsx is deliberately retained: the API and shared core expose TypeScript.
+# Mobile/Expo dependencies are not installed in the API image.
+RUN npm ci --workspace @twin/api --workspace @twin/core --include-workspace-root=false --include=dev --no-audit --no-fund
+
+FROM ${NODE_IMAGE}
+ENV NODE_ENV=production HOST=0.0.0.0 PORT=4318 DATABASE_PATH=/data/twin.sqlite
+WORKDIR /app
+COPY --from=dependencies --chown=node:node /app /app
+COPY --chown=node:node apps/api/src ./apps/api/src
+COPY --chown=node:node apps/api/tsconfig.json ./apps/api/tsconfig.json
+COPY --chown=node:node packages/core/src ./packages/core/src
+RUN mkdir -p /data && chown node:node /data
+USER node
+EXPOSE 4318
+CMD ["node", "--import", "tsx", "apps/api/src/index.ts"]

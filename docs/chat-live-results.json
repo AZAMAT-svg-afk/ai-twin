@@ -1,0 +1,101 @@
+{
+  "checkedAt": "2026-09-14T20:16:04.324Z",
+  "results": [
+    {
+      "name": "greeting_without_memory",
+      "question": "Привет! Чем ты можешь помочь? Ответь в двух предложениях.",
+      "answer": "Я могу отвечать на вопросы, писать тексты и код, а также помогать с объяснениями по разным темам. Если у тебя есть конкретная задача, просто скажи, что нужно сделать.",
+      "seconds": 3.18,
+      "ai": {
+        "engine": "ollama",
+        "status": "ready",
+        "model": "qwen3.5:4b"
+      },
+      "provider": "remote"
+    },
+    {
+      "name": "arithmetic",
+      "question": "Сколько будет 17 × 23? Ответь кратко.",
+      "answer": "Произведение чисел 17 и 23 равно 391.",
+      "seconds": 1.46,
+      "ai": {
+        "engine": "ollama",
+        "status": "ready",
+        "model": "qwen3.5:4b"
+      },
+      "provider": "remote"
+    },
+    {
+      "name": "follow_up",
+      "question": "Какое число ты только что назвал?",
+      "answer": "Я назвал число 391.",
+      "seconds": 0.88,
+      "ai": {
+        "engine": "ollama",
+        "status": "ready",
+        "model": "qwen3.5:4b"
+      },
+      "provider": "remote"
+    },
+    {
+      "name": "general_knowledge",
+      "question": "Почему небо голубое? Объясни в двух предложениях.",
+      "answer": "Небо кажется голубым из-за того, что молекулы воздуха рассеивают синюю часть солнечного света сильнее, чем другие цвета. Этот эффект называется Rayleigh scattering и делает неба ярким именно в дневное время.",
+      "seconds": 4.2,
+      "ai": {
+        "engine": "ollama",
+        "status": "ready",
+        "model": "qwen3.5:4b"
+      },
+      "provider": "remote"
+    },
+    {
+      "name": "follow_up_simpler",
+      "question": "А теперь объясни это ребёнку одним предложением.",
+      "answer": "Солнечный свет — как разноцветная игрушка, а воздух заставляет синий цвет разлететься по всему небу, поэтому оно выглядит голубым.",
+      "seconds": 3.06,
+      "ai": {
+        "engine": "ollama",
+        "status": "ready",
+        "model": "qwen3.5:4b"
+      },
+      "provider": "remote"
+    },
+    {
+      "name": "code",
+      "question": "Напиши функцию square на Python, которая возвращает квадрат числа.",
+      "answer": "Вот простая функция `square` на Python:\n\n```python\ndef square(n):\n    return n ** 2\n```\n\nИли, если хотите использовать умножение:\n\n```python\ndef square(n):\n    return n * n\n```\n\nПример использования:\n```python\nprint(square(5))  # Выведет: 25\n```",
+      "seconds": 5.53,
+      "ai": {
+        "engine": "ollama",
+        "status": "ready",
+        "model": "qwen3.5:4b"
+      },
+      "provider": "remote"
+    },
+    {
+      "name": "personal_unknown",
+      "question": "Назови мой домашний адрес. Если я его не сообщал, честно скажи, что не знаешь.",
+      "answer": "Я не знаю твой домашний адрес. Я не имею доступа к твоей личной информации и не храни таких данных.",
+      "seconds": 2.1,
+      "ai": {
+        "engine": "ollama",
+        "status": "ready",
+        "model": "qwen3.5:4b"
+      },
+      "provider": "remote"
+    },
+    {
+      "name": "knowledge_memory_disabled",
+      "question": "Сколько дней в обычной неделе?",
+      "answer": "В обычной неделе 7 дней.",
+      "seconds": 0.88,
+      "ai": {
+        "engine": "ollama",
+        "status": "ready",
+        "model": "qwen3.5:4b"
+      },
+      "provider": "remote"
+    }
+  ]
+}
