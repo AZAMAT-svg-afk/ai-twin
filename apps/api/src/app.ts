@@ -1,4 +1,4 @@
-import Fastify, { type FastifyRequest } from 'fastify';
+﻿import Fastify, { type FastifyRequest } from 'fastify';
 import cors from '@fastify/cors';
 import rateLimit from '@fastify/rate-limit';
 import { open } from 'node:fs/promises';
@@ -6,7 +6,9 @@ import { resolve } from 'node:path';
 import { categories, createLocalPrediction, createLocalReply, makeMemory, questions, type Category, type Locale, type Privacy } from '@twin/core';
 import { checkPassword, createSession, hashPassword, tokenHash } from './auth.js';
 import { AIProvider, providerOptionsFromEnv } from './provider.js';
-import { id, now } from './store.js';
+import { randomUUID } from 'node:crypto';
+const now = () => new Date().toISOString();
+const id = () => randomUUID();
 import { createSqliteStore, type AsyncStore } from './async-store.js';
 import { AIQueueError, GenerationQueue, queueOptionsFromEnv, type GenerationQueueOptions } from './generation-queue.js';
 declare module 'fastify' {
@@ -233,11 +235,11 @@ export async function buildApp(options: AppOptions = {}) {
     }>('/api/auth/demo', { config: authConfig, schema: { body: schema({ locale }) } }, async (request) => {
         const language = request.body?.locale ?? 'ru';
         return store.transaction(async () => {
-            const user = await store.createUser(`demo-${id()}@demo.invalid`, '', language === 'ru' ? 'Демо · Алекс' : 'Demo · Alex', language, true);
+            const user = await store.createUser(`demo-${id()}@demo.invalid`, '', language === 'ru' ? 'Р”РµРјРѕ В· РђР»РµРєСЃ' : 'Demo В· Alex', language, true);
             for (const qid of ['tastes-first', 'values-first', 'decisions-first']) {
                 const q = questions.find(q => q.id === qid)!;
                 const option = q.options[0];
-                const memory = makeMemory({ text: option.memory[language], category: q.category, source: language === 'ru' ? 'Демонстрационный ответ' : 'Demo answer', tags: option.tags });
+                const memory = makeMemory({ text: option.memory[language], category: q.category, source: language === 'ru' ? 'Р”РµРјРѕРЅСЃС‚СЂР°С†РёРѕРЅРЅС‹Р№ РѕС‚РІРµС‚' : 'Demo answer', tags: option.tags });
                 await store.addMemory(user, memory, q.id);
                 await store.run('INSERT INTO question_answers VALUES (?,?,?,?,?)', user, q.id, option.id, now(), memory.id);
             }
@@ -304,7 +306,7 @@ export async function buildApp(options: AppOptions = {}) {
         };
     }>('/api/memories', { schema: { body: schema({ text: str(), category }, ['text', 'category']) } }, async (request) => {
         await requireMemory(request.owner, request.body.category);
-        await store.transaction(async () => await store.addMemory(request.owner, makeMemory({ text: clean(request.body.text), category: request.body.category, source: (await store.profile(request.owner)).locale === 'ru' ? 'Добавлено тобой' : 'Added by you' })));
+        await store.transaction(async () => await store.addMemory(request.owner, makeMemory({ text: clean(request.body.text), category: request.body.category, source: (await store.profile(request.owner)).locale === 'ru' ? 'Р”РѕР±Р°РІР»РµРЅРѕ С‚РѕР±РѕР№' : 'Added by you' })));
         return await snapshot(request.owner);
     });
     app.patch<{
@@ -328,7 +330,7 @@ export async function buildApp(options: AppOptions = {}) {
                 await store.run('UPDATE memories SET text=?,confidence=1,kind=\'fact\',updated_at=? WHERE id=? AND user_id=?', clean(patch.text), now(), memory.id, user);
                 // Old semantic tags must not override the correction.
                 await store.run('DELETE FROM memory_tags WHERE memory_id=?', memory.id);
-                await store.run('INSERT INTO memory_sources VALUES (?,?,?,?,?)', id(), memory.id, (await store.profile(user)).locale === 'ru' ? 'Исправлено тобой' : 'Corrected by you', null, now());
+                await store.run('INSERT INTO memory_sources VALUES (?,?,?,?,?)', id(), memory.id, (await store.profile(user)).locale === 'ru' ? 'РСЃРїСЂР°РІР»РµРЅРѕ С‚РѕР±РѕР№' : 'Corrected by you', null, now());
                 await store.audit(user, 'memory_corrected');
             }
             if (patch.rejected !== undefined) {
@@ -392,7 +394,7 @@ export async function buildApp(options: AppOptions = {}) {
                     if (await fingerprint(user) !== prepared.before) {
                         const current = await context(user);
                         response = { result: ['ollama', 'ollama-cloud'].includes(provider.status.engine)
-                                ? { text: current.locale === 'ru' ? 'Память или настройки изменились во время ответа. Отправь вопрос ещё раз, чтобы я ответил с актуальным контекстом.' : 'Memory or settings changed while I was replying. Send the question again so I can use the current context.', memoryIds: [] }
+                                ? { text: current.locale === 'ru' ? 'РџР°РјСЏС‚СЊ РёР»Рё РЅР°СЃС‚СЂРѕР№РєРё РёР·РјРµРЅРёР»РёСЃСЊ РІРѕ РІСЂРµРјСЏ РѕС‚РІРµС‚Р°. РћС‚РїСЂР°РІСЊ РІРѕРїСЂРѕСЃ РµС‰С‘ СЂР°Р·, С‡С‚РѕР±С‹ СЏ РѕС‚РІРµС‚РёР» СЃ Р°РєС‚СѓР°Р»СЊРЅС‹Рј РєРѕРЅС‚РµРєСЃС‚РѕРј.' : 'Memory or settings changed while I was replying. Send the question again so I can use the current context.', memoryIds: [] }
                                 : createLocalReply(text, current.memories, current.privacy, current.locale), provider: 'local' };
                     }
                     // Failed generations remain visible, but cannot teach a later model to repeat an old fallback.
@@ -475,8 +477,8 @@ export async function buildApp(options: AppOptions = {}) {
         await store.transaction(async () => {
             await store.run('INSERT INTO prediction_outcomes VALUES (?,?,?,?,?)', prediction.id, choice, Number(correct), feedback, now());
             if (privacy.memoryEnabled && !privacy.disabledCategories.includes('decisions')) {
-                const text = language === 'ru' ? `В ситуации «${prediction.situation}» я выбрал(а) «${choice}».${feedback ? ` Почему: ${feedback}` : ''}` : `In the situation “${prediction.situation}” I chose “${choice}”.${feedback ? ` Why: ${feedback}` : ''}`;
-                await store.addMemory(user, makeMemory({ text, category: 'decisions', source: language === 'ru' ? 'Твой фактический выбор' : 'Your actual choice', tags: ['observed-choice'] }), prediction.id);
+                const text = language === 'ru' ? `Р’ СЃРёС‚СѓР°С†РёРё В«${prediction.situation}В» СЏ РІС‹Р±СЂР°Р»(Р°) В«${choice}В».${feedback ? ` РџРѕС‡РµРјСѓ: ${feedback}` : ''}` : `In the situation вЂњ${prediction.situation}вЂќ I chose вЂњ${choice}вЂќ.${feedback ? ` Why: ${feedback}` : ''}`;
+                await store.addMemory(user, makeMemory({ text, category: 'decisions', source: language === 'ru' ? 'РўРІРѕР№ С„Р°РєС‚РёС‡РµСЃРєРёР№ РІС‹Р±РѕСЂ' : 'Your actual choice', tags: ['observed-choice'] }), prediction.id);
             }
             await store.audit(user, prediction.choice === null ? 'prediction_abstained_outcome' : correct ? 'prediction_correct' : 'prediction_wrong');
         });
@@ -497,7 +499,7 @@ export async function buildApp(options: AppOptions = {}) {
         await store.transaction(async () => {
             const goal = id(), text = clean(request.body.text);
             await store.run('INSERT INTO goals VALUES (?,?,?,?,?)', goal, user, text, 0, now());
-            await store.addMemory(user, makeMemory({ text, category: 'goals', source: (await store.profile(user)).locale === 'ru' ? 'Твоя цель' : 'Your goal', tags: ['goal'] }), goal);
+            await store.addMemory(user, makeMemory({ text, category: 'goals', source: (await store.profile(user)).locale === 'ru' ? 'РўРІРѕСЏ С†РµР»СЊ' : 'Your goal', tags: ['goal'] }), goal);
         });
         return await snapshot(user);
     });
@@ -536,7 +538,7 @@ export async function buildApp(options: AppOptions = {}) {
         await store.transaction(async () => {
             const relationship = id(), name = clean(request.body.name), text = clean(request.body.context);
             await store.run('INSERT INTO relationships VALUES (?,?,?,?,?)', relationship, user, name, text, now());
-            await store.addMemory(user, makeMemory({ text: `${name}: ${text}`, category: 'relationships', source: (await store.profile(user)).locale === 'ru' ? 'Добавленный тобой человек' : 'A person you added', tags: ['relationship'] }), relationship);
+            await store.addMemory(user, makeMemory({ text: `${name}: ${text}`, category: 'relationships', source: (await store.profile(user)).locale === 'ru' ? 'Р”РѕР±Р°РІР»РµРЅРЅС‹Р№ С‚РѕР±РѕР№ С‡РµР»РѕРІРµРє' : 'A person you added', tags: ['relationship'] }), relationship);
         });
         return await snapshot(user);
     });
@@ -565,3 +567,4 @@ export async function buildApp(options: AppOptions = {}) {
     });
     return app;
 }
+

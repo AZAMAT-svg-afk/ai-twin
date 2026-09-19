@@ -1,4 +1,4 @@
-import { AsyncLocalStorage } from 'node:async_hooks';
+﻿import { AsyncLocalStorage } from 'node:async_hooks';
 import pg from 'pg';
 import {
   BaseAsyncStore,
@@ -6,7 +6,7 @@ import {
   type DbRow,
   type DbValue,
 } from './async-store.js';
-import { now } from './store.js';
+const now = () => new Date().toISOString();
 
 const { Pool } = pg;
 
@@ -207,3 +207,4 @@ export async function createPostgresStore(
 ): Promise<AsyncStore> {
   return new PostgresStore(connectionString);
 }
+

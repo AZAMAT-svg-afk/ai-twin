@@ -1,5 +1,4 @@
-import { AsyncLocalStorage } from 'node:async_hooks';
-import type { SQLInputValue } from 'node:sqlite';
+﻿import { AsyncLocalStorage } from 'node:async_hooks';
 import {
   buildInsights,
   calculateScores,
@@ -17,7 +16,10 @@ import {
   type Relationship,
   type Snapshot,
 } from '@twin/core';
-import { Store, id, now } from './store.js';
+import { randomUUID } from 'node:crypto';
+
+const now = () => new Date().toISOString();
+const id = () => randomUUID();
 
 export type DbValue = string | number | null;
 export type DbRow = Record<string, string | number | null>;
@@ -267,7 +269,7 @@ export abstract class BaseAsyncStore {
     await this.invalidateChatContext(user);
 
     const redacted = locale === 'ru'
-      ? 'Источник изменён или удалён. Старое объяснение очищено.'
+      ? 'РСЃС‚РѕС‡РЅРёРє РёР·РјРµРЅС‘РЅ РёР»Рё СѓРґР°Р»С‘РЅ. РЎС‚Р°СЂРѕРµ РѕР±СЉСЏСЃРЅРµРЅРёРµ РѕС‡РёС‰РµРЅРѕ.'
       : 'The source changed or was deleted. The previous explanation was cleared.';
 
     await this.run(
@@ -640,154 +642,12 @@ export abstract class BaseAsyncStore {
 
 export type AsyncStore = BaseAsyncStore;
 
-class SqliteAsyncStore extends BaseAsyncStore {
-  private readonly inner: Store;
-  private readonly mutex = new Mutex();
-  private readonly txContext = new AsyncLocalStorage<boolean>();
-
-  constructor(path: string) {
-    super();
-    this.inner = new Store(path);
-    this.inner.db.exec(`
-      CREATE TABLE IF NOT EXISTS rate_limits (
-        bucket_key TEXT PRIMARY KEY,
-        window_start INTEGER NOT NULL,
-        count INTEGER NOT NULL
-      );
-      CREATE TABLE IF NOT EXISTS chat_leases (
-        user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
-        lease_id TEXT NOT NULL,
-        expires_at TEXT NOT NULL
-      );
-    `);
-  }
-
-  private inTransaction(): boolean {
-    return this.txContext.getStore() === true;
-  }
-
-  private async guarded<T>(fn: () => T | Promise<T>): Promise<T> {
-    if (this.inTransaction()) return await fn();
-    return this.mutex.run(async () => await fn());
-  }
-
-  async all(sql: string, ...params: DbValue[]): Promise<DbRow[]> {
-    return this.guarded(() => (
-      this.inner.all(sql, ...(params as SQLInputValue[])) as DbRow[]
-    ));
-  }
-
-  async one(sql: string, ...params: DbValue[]): Promise<DbRow | undefined> {
-    return this.guarded(() => (
-      this.inner.one(sql, ...(params as SQLInputValue[])) as DbRow | undefined
-    ));
-  }
-
-  async run(sql: string, ...params: DbValue[]): Promise<unknown> {
-    return this.guarded(() => (
-      this.inner.run(sql, ...(params as SQLInputValue[]))
-    ));
-  }
-
-  async transaction<T>(fn: () => Promise<T> | T): Promise<T> {
-    if (this.inTransaction()) return await fn();
-
-    return this.mutex.run(async () => {
-      this.inner.db.exec('BEGIN IMMEDIATE');
-      try {
-        const result = await this.txContext.run(true, async () => await fn());
-        this.inner.db.exec('COMMIT');
-        return result;
-      } catch (error) {
-        this.inner.db.exec('ROLLBACK');
-        throw error;
-      }
-    });
-  }
-
-  async close(): Promise<void> {
-    await this.mutex.run(async () => {
-      this.inner.close();
-    });
-  }
-
-  async lockUser(_user: string): Promise<void> {
-    // SQLite transactions are serialized by the mutex above.
-  }
-
-  async takeRateLimit(
-    key: string,
-    limit: number,
-    windowMs: number,
-  ): Promise<boolean> {
-    return this.transaction(async () => {
-      const current = Date.now();
-      const row = await this.one(
-        'SELECT window_start,count FROM rate_limits WHERE bucket_key=?',
-        key,
-      );
-
-      if (!row || current - Number(row.window_start) >= windowMs) {
-        await this.run(
-          'INSERT INTO rate_limits(bucket_key,window_start,count) VALUES (?,?,1) ON CONFLICT(bucket_key) DO UPDATE SET window_start=excluded.window_start,count=1',
-          key,
-          current,
-        );
-        return true;
-      }
-
-      if (Number(row.count) >= limit) return false;
-
-      await this.run(
-        'UPDATE rate_limits SET count=count+1 WHERE bucket_key=?',
-        key,
-      );
-      return true;
-    });
-  }
-
-  async acquireChatLease(
-    user: string,
-    lease: string,
-    ttlMs: number,
-  ): Promise<boolean> {
-    return this.transaction(async () => {
-      const current = now();
-      const expiresAt = new Date(Date.now() + ttlMs).toISOString();
-      const active = await this.one(
-        'SELECT lease_id,expires_at FROM chat_leases WHERE user_id=?',
-        user,
-      );
-
-      if (
-        active
-        && String(active.lease_id) !== lease
-        && String(active.expires_at) > current
-      ) {
-        return false;
-      }
-
-      await this.run(
-        'INSERT INTO chat_leases(user_id,lease_id,expires_at) VALUES (?,?,?) ON CONFLICT(user_id) DO UPDATE SET lease_id=excluded.lease_id,expires_at=excluded.expires_at',
-        user,
-        lease,
-        expiresAt,
-      );
-      return true;
-    });
-  }
-
-  async releaseChatLease(user: string, lease: string): Promise<void> {
-    await this.run(
-      'DELETE FROM chat_leases WHERE user_id=? AND lease_id=?',
-      user,
-      lease,
-    );
-  }
-}
 
 export async function createSqliteStore(
-  path = ':memory:',
+  _path = ':memory:',
 ): Promise<AsyncStore> {
-  return new SqliteAsyncStore(path);
+  throw new Error(
+    'SQLite is disabled on Netlify. PostgreSQL must be provided.',
+  );
 }
+

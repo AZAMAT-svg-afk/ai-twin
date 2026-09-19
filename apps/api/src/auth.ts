@@ -1,7 +1,7 @@
-import { createHash, randomBytes, scrypt as scryptCallback, timingSafeEqual } from 'node:crypto';
+﻿import { createHash, randomBytes, scrypt as scryptCallback, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
 import type { AsyncStore } from './async-store.js';
-import { now } from './store.js';
+const now = () => new Date().toISOString();
 
 const scrypt = promisify(scryptCallback);
 export async function hashPassword(password: string) {
@@ -23,3 +23,4 @@ export async function createSession(store: Pick<AsyncStore, 'run'>, user: string
   await store.run('INSERT INTO sessions VALUES (?,?,?,?)', tokenHash(token), user, now(), new Date(Date.now() + ttlMs).toISOString());
   return token;
 }
+
